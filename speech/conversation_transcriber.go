@@ -137,7 +137,7 @@ func NewConversationTranscriberFromSourceLanguageConfig(config *SpeechConfig, so
 
 // StartTranscribingAsync asynchronously initiates continuous conversation transcription.
 func (transcriber ConversationTranscriber) StartTranscribingAsync() chan error {
-	outcome := make(chan error)
+	outcome := make(chan error, 1)
 	
 	go func() {
 		// Close any unfinished previous attempt
@@ -166,7 +166,7 @@ func (transcriber ConversationTranscriber) StartTranscribingAsync() chan error {
 
 // StopTranscribingAsync asynchronously terminates ongoing continuous conversation transcription.
 func (transcriber ConversationTranscriber) StopTranscribingAsync() chan error {
-	outcome := make(chan error)
+	outcome := make(chan error, 1)
 	
 	go func() {
 		ret := releaseAsyncHandleIfValid(&transcriber.handleAsyncStopTranscribing)

@@ -91,6 +91,28 @@ func createTranslationRecognizerFromFileInput(t *testing.T, file string) *Transl
 	return createTranslationRecognizerFromAudioConfig(t, audioConfig)
 }
 
+func TestTranslationRecognizerAsyncResultsWithoutReceiver(t *testing.T) {
+	recognizer := createTranslationRecognizerFromFileInput(t, "../test_files/turn_on_the_lamp.wav")
+	if recognizer == nil {
+		t.Fatal("Recognizer creation failed")
+	}
+	defer recognizer.Close()
+
+	for _, operation := range []struct {
+		name string
+		run  func() chan error
+	}{
+		{"Start", recognizer.StartContinuousRecognitionAsync},
+		{"Stop", recognizer.StopContinuousRecognitionAsync},
+	} {
+		t.Run(operation.name, func(t *testing.T) {
+			if err := waitForAsyncErrorWithoutReceiver(t, operation.run()); err != nil {
+				t.Fatal("Got an error: ", err)
+			}
+		})
+	}
+}
+
 func TestTranslationSessionEvents(t *testing.T) {
 	teardown := setup(t)
 	defer teardown()
