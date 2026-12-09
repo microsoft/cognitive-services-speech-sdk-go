@@ -67,6 +67,25 @@ steps:
 
 - template: generate-subscription-file.yml
 
+# The tests use Microsoft Entra ID through workload identity federation with the service connection Speedme-Dev-Carbon,
+# which has the Cognitive Services Speech User role on the Unified Speech resource. The access token is a secret
+# variable; it is valid for about one hour, which covers the test run.
+- task: AzureCLI@2
+  displayName: 'Get Microsoft Entra ID access token for the tests'
+  inputs:
+    azureSubscription: 'Speedme-Dev-Carbon'
+    scriptType: 'bash'
+    scriptLocation: 'inlineScript'
+    inlineScript: |
+      set -euo pipefail
+      set +x  # NEVER enable trace mode
+      token=$(az account get-access-token --resource https://cognitiveservices.azure.com --query accessToken -o tsv)
+      if [[ -z "$token" ]]; then
+        echo "##[error]Could not get a Microsoft Entra ID access token."
+        exit 1
+      fi
+      echo "##vso[task.setvariable variable=SPEECH_ENTRA_ACCESS_TOKEN;issecret=true]$token"
+
 - script: |
     set +x  # NEVER enable trace mode
     export CGO_CFLAGS="-I$HOME/carbon/current/include/c_api"
@@ -74,5 +93,12 @@ steps:
     export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$HOME/carbon/current/lib/x64"
 
     source ci/load-build-secrets.sh
+    if [[ -z "${SPEECH_ENTRA_ACCESS_TOKEN:-}" || "$SPEECH_ENTRA_ACCESS_TOKEN" == '$('* ]]; then
+      echo "##[error]SPEECH_ENTRA_ACCESS_TOKEN is not set; the tests would be skipped."
+      exit 1
+    fi
     go test -v ./speech 2>&1 | global_redact
   displayName: 'Run Go tests'
+  env:
+    # Secret variables are not exported automatically.
+    SPEECH_ENTRA_ACCESS_TOKEN: $(SPEECH_ENTRA_ACCESS_TOKEN)

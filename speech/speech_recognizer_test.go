@@ -15,8 +15,8 @@ import (
 	"github.com/Microsoft/cognitive-services-speech-sdk-go/common"
 )
 
-func createSpeechRecognizerFromSubscriptionRegionAndAudioConfig(t *testing.T, subscription string, region string, audioConfig *audio.AudioConfig) *SpeechRecognizer {
-	config, err := NewSpeechConfigFromSubscription(subscription, region)
+func createSpeechRecognizerFromAudioConfig(t *testing.T, audioConfig *audio.AudioConfig) *SpeechRecognizer {
+	config, err := newTestSpeechConfig(t)
 	if err != nil {
 		t.Error("Got an error: ", err)
 		return nil
@@ -27,12 +27,6 @@ func createSpeechRecognizerFromSubscriptionRegionAndAudioConfig(t *testing.T, su
 		t.Error("Got an error: ", err)
 	}
 	return recognizer
-}
-
-func createSpeechRecognizerFromAudioConfig(t *testing.T, audioConfig *audio.AudioConfig) *SpeechRecognizer {
-	subscription := os.Getenv("SPEECH_SUBSCRIPTION_KEY")
-	region := os.Getenv("SPEECH_SUBSCRIPTION_REGION")
-	return createSpeechRecognizerFromSubscriptionRegionAndAudioConfig(t, subscription, region, audioConfig)
 }
 
 func createSpeechRecognizerFromFileInput(t *testing.T, file string) *SpeechRecognizer {
@@ -421,9 +415,7 @@ func TestPhraseListGrammarClearRemovesPhrases(t *testing.T) {
 }
 
 func TestRecognitionWithLanguageAutoDetection(t *testing.T) {
-	subscription := os.Getenv("SPEECH_SUBSCRIPTION_KEY")
-	region := os.Getenv("SPEECH_SUBSCRIPTION_REGION")
-	config, err := NewSpeechConfigFromSubscription(subscription, region)
+	config, err := newTestSpeechConfig(t)
 	if err != nil {
 		t.Error("Got an error: ", err)
 		return
@@ -471,9 +463,7 @@ func TestRecognitionWithLanguageAutoDetection(t *testing.T) {
 }
 
 func TestMultiChannelRecognition(t *testing.T) {
-	subscription := os.Getenv("SPEECH_SUBSCRIPTION_KEY")
-	region := os.Getenv("SPEECH_SUBSCRIPTION_REGION")
-	config, err := NewSpeechConfigFromSubscription(subscription, region)
+	config, err := newTestSpeechConfig(t)
 	if err != nil {
 		t.Error("Got an error: ", err)
 		return

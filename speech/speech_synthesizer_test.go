@@ -29,9 +29,7 @@ func createSpeechSynthesizerFromSpeechConfigAndAudioConfig(t *testing.T, speechC
 }
 
 func createSpeechConfig(t *testing.T) *SpeechConfig {
-	subscription := os.Getenv("SPEECH_SUBSCRIPTION_KEY")
-	region := os.Getenv("SPEECH_SUBSCRIPTION_REGION")
-	config, err := NewSpeechConfigFromSubscription(subscription, region)
+	config, err := newTestSpeechConfig(t)
 	if err != nil {
 		t.Error("Got an error: ", err)
 		return nil

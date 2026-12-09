@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"encoding/binary"
 	"io/ioutil"
-	"os"
 	"testing"
 	"time"
 
@@ -159,7 +158,7 @@ func commitAndWait(t *testing.T, stream *audio.PushAudioInputStream, data []byte
 }
 
 func TestInlineCommitSpeechRecognizer(t *testing.T) {
-	config, err := NewSpeechConfigFromSubscription(os.Getenv("SPEECH_SUBSCRIPTION_KEY"), os.Getenv("SPEECH_SUBSCRIPTION_REGION"))
+	config, err := newTestSpeechConfig(t)
 	if err != nil {
 		t.Fatal("Got an error: ", err)
 	}
@@ -205,7 +204,7 @@ func TestInlineCommitSpeechRecognizer(t *testing.T) {
 }
 
 func TestInlineCommitChannelScopedMultichannel(t *testing.T) {
-	config, err := NewSpeechConfigFromSubscription(os.Getenv("SPEECH_SUBSCRIPTION_KEY"), os.Getenv("SPEECH_SUBSCRIPTION_REGION"))
+	config, err := newTestSpeechConfig(t)
 	if err != nil {
 		t.Fatal("Got an error: ", err)
 	}
@@ -255,7 +254,7 @@ func TestInlineCommitChannelScopedMultichannel(t *testing.T) {
 }
 
 func TestInlineCommitTranslationRecognizer(t *testing.T) {
-	config, err := NewSpeechTranslationConfigFromSubscription(os.Getenv("SPEECH_SUBSCRIPTION_KEY"), os.Getenv("SPEECH_SUBSCRIPTION_REGION"))
+	config, err := newTestSpeechTranslationConfig(t)
 	if err != nil {
 		t.Fatal("Got an error: ", err)
 	}
@@ -311,7 +310,7 @@ func TestInlineCommitTranslationRecognizer(t *testing.T) {
 }
 
 func TestInlineCommitConversationTranscriber(t *testing.T) {
-	config, err := NewSpeechConfigFromSubscription(os.Getenv("SPEECH_SUBSCRIPTION_KEY"), os.Getenv("SPEECH_SUBSCRIPTION_REGION"))
+	config, err := newTestSpeechConfig(t)
 	if err != nil {
 		t.Fatal("Got an error: ", err)
 	}
