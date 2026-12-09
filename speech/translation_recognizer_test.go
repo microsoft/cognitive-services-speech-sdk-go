@@ -15,9 +15,10 @@ import (
 )
 
 func redactSecrets(s string) string {
-	key := os.Getenv("SPEECH_SUBSCRIPTION_KEY")
-	if key != "" {
-		s = strings.ReplaceAll(s, key, "***")
+	for _, name := range []string{"SPEECH_SUBSCRIPTION_KEY", "SPEECH_ENTRA_ACCESS_TOKEN"} {
+		if value := os.Getenv(name); value != "" {
+			s = strings.ReplaceAll(s, value, "***")
+		}
 	}
 	return s
 }
@@ -43,8 +44,8 @@ func setup(t *testing.T) (teardown func()) {
 	}
 }
 
-func createTranslationRecognizerFromSubscriptionRegionAndAudioConfig(t *testing.T, subscription string, region string, audioConfig *audio.AudioConfig) *TranslationRecognizer {
-	config, err := NewSpeechTranslationConfigFromSubscription(subscription, region)
+func createTranslationRecognizerFromAudioConfig(t *testing.T, audioConfig *audio.AudioConfig) *TranslationRecognizer {
+	config, err := newTestSpeechTranslationConfig(t)
 	if err != nil {
 		t.Error("Got an error: ", err)
 		return nil
@@ -74,12 +75,6 @@ func createTranslationRecognizerFromSubscriptionRegionAndAudioConfig(t *testing.
 		t.Error("Got an error: ", err)
 	}
 	return recognizer
-}
-
-func createTranslationRecognizerFromAudioConfig(t *testing.T, audioConfig *audio.AudioConfig) *TranslationRecognizer {
-	subscription := os.Getenv("SPEECH_SUBSCRIPTION_KEY")
-	region := os.Getenv("SPEECH_SUBSCRIPTION_REGION")
-	return createTranslationRecognizerFromSubscriptionRegionAndAudioConfig(t, subscription, region, audioConfig)
 }
 
 func createTranslationRecognizerFromFileInput(t *testing.T, file string) *TranslationRecognizer {

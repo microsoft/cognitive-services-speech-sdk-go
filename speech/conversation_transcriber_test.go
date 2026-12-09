@@ -4,7 +4,6 @@
 package speech
 
 import (
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -35,8 +34,8 @@ func setupConversation(t *testing.T) (teardown func()) {
 	}
 }
 
-func createConversationTranscriberFromSubscriptionRegionAndAudioConfig(t *testing.T, subscription string, region string, audioConfig *audio.AudioConfig) *ConversationTranscriber {
-	config, err := NewSpeechConfigFromSubscription(subscription, region)
+func createConversationTranscriberFromAudioConfig(t *testing.T, audioConfig *audio.AudioConfig) *ConversationTranscriber {
+	config, err := newTestSpeechConfig(t)
 	if err != nil {
 		t.Error("Got an error: ", err)
 		return nil
@@ -49,12 +48,6 @@ func createConversationTranscriberFromSubscriptionRegionAndAudioConfig(t *testin
 		t.Error("Got an error: ", err)
 	}
 	return transcriber
-}
-
-func createConversationTranscriberFromAudioConfig(t *testing.T, audioConfig *audio.AudioConfig) *ConversationTranscriber {
-	subscription := os.Getenv("SPEECH_SUBSCRIPTION_KEY")
-	region := os.Getenv("SPEECH_SUBSCRIPTION_REGION")
-	return createConversationTranscriberFromSubscriptionRegionAndAudioConfig(t, subscription, region, audioConfig)
 }
 
 func createConversationTranscriberFromFileInput(t *testing.T, file string) *ConversationTranscriber {
@@ -70,12 +63,8 @@ func TestConversationTranscriberCreation(t *testing.T) {
 	teardown := setupConversation(t)
 	defer teardown()
 
-	// Using environment variables for credentials
-	subscription := os.Getenv("SPEECH_SUBSCRIPTION_KEY")
-	region := os.Getenv("SPEECH_SUBSCRIPTION_REGION")
-
-	// Create a speech config
-	config, err := NewSpeechConfigFromSubscription(subscription, region)
+	// Create a speech config (Microsoft Entra ID, or the key; see test_credentials_test.go)
+	config, err := newTestSpeechConfig(t)
 	if err != nil {
 		t.Fatalf("Failed to create speech config: %v", err)
 	}

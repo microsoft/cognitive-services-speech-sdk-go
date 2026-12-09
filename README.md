@@ -100,6 +100,29 @@ The model/voice license text is read from the `EMBEDDED_SPEECH_MODEL_LICENSE` en
 See the [embedded samples guide](samples/embedded/README.md) for prerequisites, native library setup,
 model/voice installation, build flags and a walkthrough of each sample.
 
+# Running the tests
+
+The tests in the `speech` package connect to the Speech service with Microsoft Entra ID. Set these environment
+variables (see `speech/test_credentials_test.go`):
+
+| Variable | Value |
+|---|---|
+| `SPEECH_SUBSCRIPTION_REGION` | Region of the Speech resource, for example `westus` |
+| `SPEECH_RESOURCE_ID` | Azure resource ID of the Speech resource (`/subscriptions/.../providers/Microsoft.CognitiveServices/accounts/<name>`) |
+| `SPEECH_ENTRA_ACCESS_TOKEN` | Microsoft Entra ID access token for `https://cognitiveservices.azure.com` |
+
+Your account needs the **Cognitive Services Speech User** role on the resource. Get an access token with the Azure CLI
+(it is valid for about one hour):
+
+```bash
+az login
+export SPEECH_ENTRA_ACCESS_TOKEN=$(az account get-access-token --scope https://cognitiveservices.azure.com/.default --query accessToken -o tsv)
+go test -v ./speech
+```
+
+If `SPEECH_ENTRA_ACCESS_TOKEN` or `SPEECH_RESOURCE_ID` is not set, the tests use the key in `SPEECH_SUBSCRIPTION_KEY`
+(only for resources with key authentication). Without any credential, the tests that connect to the service are skipped.
+
 # Reference
 
 Reference documentation for these packages is available at http://aka.ms/csspeech/goref
