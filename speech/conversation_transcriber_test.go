@@ -66,6 +66,28 @@ func createConversationTranscriberFromFileInput(t *testing.T, file string) *Conv
 	return createConversationTranscriberFromAudioConfig(t, audioConfig)
 }
 
+func TestConversationTranscriberAsyncResultsWithoutReceiver(t *testing.T) {
+	transcriber := createConversationTranscriberFromFileInput(t, "../test_files/turn_on_the_lamp.wav")
+	if transcriber == nil {
+		t.Fatal("Transcriber creation failed")
+	}
+	defer transcriber.Close()
+
+	for _, operation := range []struct {
+		name string
+		run  func() chan error
+	}{
+		{"Start", transcriber.StartTranscribingAsync},
+		{"Stop", transcriber.StopTranscribingAsync},
+	} {
+		t.Run(operation.name, func(t *testing.T) {
+			if err := waitForAsyncErrorWithoutReceiver(t, operation.run()); err != nil {
+				t.Fatal("Got an error: ", err)
+			}
+		})
+	}
+}
+
 func TestConversationTranscriberCreation(t *testing.T) {
 	teardown := setupConversation(t)
 	defer teardown()
