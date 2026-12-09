@@ -410,19 +410,27 @@ func TestSynthesisGetAvailableVoices(t *testing.T) {
 			t.Error("synthesizer get voices failed")
 		}
 		if len(outcome.Result.Voices) == 0 {
-			t.Error("no voice")
+			t.Fatal("no voice")
 		}
+		// The order of the voices is not fixed, and the service adds new voice types (for example neural HD voices),
+		// so check that the list contains the expected kinds of voices instead of checking the first voice.
+		hasOnlineNeural, hasFemale := false, false
 		for _, e := range outcome.Result.Voices {
 			if len(e.Name) == 0 {
 				t.Error("voice name error")
 			}
+			if e.VoiceType == common.OnlineNeural {
+				hasOnlineNeural = true
+			}
+			if e.Gender == common.Female {
+				hasFemale = true
+			}
 		}
-		voice := outcome.Result.Voices[0]
-		if voice.VoiceType != common.OnlineNeural {
-			t.Error("Voice type is incorrect.")
+		if !hasOnlineNeural {
+			t.Error("No online neural voice in the list.")
 		}
-		if voice.Gender != common.Female {
-			t.Error("Voice gender error.")
+		if !hasFemale {
+			t.Error("No female voice in the list.")
 		}
 	case <-time.After(timeout):
 		t.Error("Timeout waiting for synthesis voices result.")
