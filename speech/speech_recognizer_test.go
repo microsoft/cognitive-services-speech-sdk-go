@@ -77,6 +77,61 @@ func pumpSilenceIntoStream(t *testing.T, stream *audio.PushAudioInputStream) {
 	}
 }
 
+func waitForAsyncErrorWithoutReceiver(t *testing.T, outcome <-chan error) error {
+	t.Helper()
+	// Drain a completed send on failure so the test does not leave a worker blocked.
+	defer func() {
+		select {
+		case <-outcome:
+		default:
+		}
+	}()
+	deadline := time.NewTimer(timeout)
+	defer deadline.Stop()
+	ticker := time.NewTicker(10 * time.Millisecond)
+	defer ticker.Stop()
+	for len(outcome) == 0 {
+		select {
+		case <-ticker.C:
+		case <-deadline.C:
+			t.Fatal("Asynchronous operation did not publish its result without a receiver")
+		}
+	}
+	return <-outcome
+}
+
+func TestSpeechRecognizerAsyncResultsWithoutReceiver(t *testing.T) {
+	recognizer := createSpeechRecognizerFromFileInput(t, "../test_files/turn_on_the_lamp.wav")
+	if recognizer == nil {
+		t.Fatal("Recognizer creation failed")
+	}
+	defer recognizer.Close()
+
+	for _, operation := range []struct {
+		name string
+		run  func() chan error
+	}{
+		{"StartContinuous", recognizer.StartContinuousRecognitionAsync},
+		{"StopContinuous", recognizer.StopContinuousRecognitionAsync},
+	} {
+		t.Run(operation.name, func(t *testing.T) {
+			if err := waitForAsyncErrorWithoutReceiver(t, operation.run()); err != nil {
+				t.Fatal("Got an error: ", err)
+			}
+		})
+	}
+
+	t.Run("StartKeywordInvalidModel", func(t *testing.T) {
+		outcome := recognizer.StartKeywordRecognitionAsync(KeywordRecognitionModel{})
+		if err := waitForAsyncErrorWithoutReceiver(t, outcome); err == nil {
+			t.Fatal("Expected an error for an invalid keyword model")
+		}
+	})
+	t.Run("StopKeyword", func(t *testing.T) {
+		waitForAsyncErrorWithoutReceiver(t, recognizer.StopKeywordRecognitionAsync())
+	})
+}
+
 func TestSessionEvents(t *testing.T) {
 	recognizer := createSpeechRecognizerFromFileInput(t, "../test_files/turn_on_the_lamp.wav")
 	if recognizer == nil {

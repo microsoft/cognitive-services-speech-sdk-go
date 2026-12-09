@@ -139,7 +139,7 @@ func (recognizer TranslationRecognizer) RecognizeOnceAsync() chan TranslationRec
 
 // StartContinuousRecognitionAsync asynchronously initiates continuous translation recognition operation.
 func (recognizer TranslationRecognizer) StartContinuousRecognitionAsync() chan error {
-	outcome := make(chan error)
+	outcome := make(chan error, 1)
 	go func() {
 		// Close any unfinished previous attempt
 		ret := releaseAsyncHandleIfValid(&recognizer.handleAsyncStartContinuous)
@@ -161,7 +161,7 @@ func (recognizer TranslationRecognizer) StartContinuousRecognitionAsync() chan e
 
 // StopContinuousRecognitionAsync asynchronously terminates ongoing continuous translation recognition operation.
 func (recognizer TranslationRecognizer) StopContinuousRecognitionAsync() chan error {
-	outcome := make(chan error)
+	outcome := make(chan error, 1)
 	go func() {
 		ret := releaseAsyncHandleIfValid(&recognizer.handleAsyncStopContinuous)
 		if ret == C.SPX_NOERROR {
