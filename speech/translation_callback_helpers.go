@@ -84,7 +84,11 @@ func cgoTranslationSynthesis(handle C.SPXRECOHANDLE, eventHandle C.SPXEVENTHANDL
 	callback := translationSynthesisCallbacks[handle]
 	translationCallbacksLock.Unlock()
 	if callback != nil {
-		eventArgs, _ := NewTranslationSynthesisEventArgsFromHandle(handle2uintptr(eventHandle))
-		callback(*eventArgs)
+		eventArgs, err := NewTranslationSynthesisEventArgsFromHandle(handle2uintptr(eventHandle))
+		if err == nil {
+			callback(*eventArgs)
+			return
+		}
 	}
+	C.recognizer_event_handle_release(eventHandle)
 }
