@@ -362,8 +362,21 @@ func TestTranslationSynthesis(t *testing.T) {
 	synthesisCompleteFuture := make(chan bool, 2)
 
 	synthesisHandler := func(event TranslationSynthesisEventArgs) {
-		defer event.Close()
+		if event.SessionID == "" {
+			t.Error("Synthesis event has no session ID")
+		}
+		eventHandle := handle2uintptr(event.handle)
+		resultHandle := handle2uintptr(event.resultHandle)
 		audioData := event.Result.GetAudioData()
+		event.Close()
+		if remaining, err := NewSessionEventArgsFromHandle(eventHandle); err == nil {
+			remaining.Close()
+			t.Error("Close did not release the synthesis event handle")
+		}
+		if _, err := NewTranslationSynthesisResultFromHandle(resultHandle); err == nil {
+			event.Close()
+			t.Error("Close did not release the synthesis result handle")
+		}
 		if len(audioData) > 0 && event.Result.Reason == common.SynthesizingAudio {
 			t.Log(time.Now().String()+"Received synthesized audio data of length: ", len(audioData))
 			synthesisFuture <- true
@@ -397,5 +410,87 @@ func TestTranslationSynthesis(t *testing.T) {
 		t.Log("Received synthesis complete event.")
 	case <-time.After(5 * time.Second):
 		t.Error("Didn't receive synthesis event.")
+	}
+}
+
+func TestTranslationSynthesisInvalidEvent(t *testing.T) {
+	registerTranslationSynthesisCallback(func(event TranslationSynthesisEventArgs) {
+		event.Close()
+		t.Error("Handler invoked for an invalid event")
+	}, nil)
+	defer func() {
+		translationCallbacksLock.Lock()
+		defer translationCallbacksLock.Unlock()
+		delete(translationSynthesisCallbacks, nil)
+	}()
+	defer func() {
+		if failure := recover(); failure != nil {
+			t.Errorf("Callback panicked for an invalid event: %v", failure)
+		}
+	}()
+
+	cgoTranslationSynthesis(nil, nil)
+}
+
+func TestTranslationSynthesisReleasesUnhandledEvent(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		handler bool
+	}{
+		{name: "SessionEvent", handler: true},
+		{name: "WithoutHandler"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			teardown := setup(t)
+			defer teardown()
+
+			recognizer := createTranslationRecognizerFromFileInput(t, "../test_files/turn_on_the_lamp.wav")
+			if recognizer == nil {
+				t.Fatal("Recognizer creation failed")
+			}
+			defer recognizer.Close()
+			if test.handler {
+				recognizer.Synthesizing(func(event TranslationSynthesisEventArgs) {
+					event.Close()
+					t.Error("Handler invoked for a non-synthesis event")
+				})
+			}
+
+			handled := make(chan struct{}, 1)
+			handleEvent := func(event SessionEventArgs) {
+				defer func() { handled <- struct{}{} }()
+				func() {
+					defer func() {
+						if failure := recover(); failure != nil {
+							t.Errorf("Callback panicked for a non-synthesis event: %v", failure)
+						}
+					}()
+					// Transfer a real event whose synthesis result cannot be constructed.
+					cgoTranslationSynthesis(recognizer.handle, event.handle)
+				}()
+				if remaining, err := NewSessionEventArgsFromHandle(handle2uintptr(event.handle)); err == nil {
+					remaining.Close()
+					t.Error("Callback did not release the unhandled event")
+				}
+			}
+			recognizer.SessionStarted(handleEvent)
+
+			select {
+			case outcome := <-recognizer.RecognizeOnceAsync():
+				if outcome.Error != nil {
+					t.Fatal(redactSecrets(outcome.Error.Error()))
+				}
+				if outcome.Result != nil {
+					outcome.Result.Close()
+				}
+			case <-time.After(15 * time.Second):
+				t.Fatal("Recognition result didn't resolve")
+			}
+			select {
+			case <-handled:
+			case <-time.After(5 * time.Second):
+				t.Fatal("Didn't receive the event")
+			}
+		})
 	}
 }
