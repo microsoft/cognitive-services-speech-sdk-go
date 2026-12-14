@@ -98,11 +98,12 @@ func NewVoiceInfoFromHandle(handle common.SPXHandle) (*VoiceInfo, error) {
 	}
 	voiceInfo.Properties = common.NewPropertyCollectionFromHandle(handle2uintptr(propBagHandle))
 	gender := voiceInfo.Properties.GetPropertyByString("Gender", "")
-	if gender == "Female" {
+	switch gender {
+	case "Female":
 		voiceInfo.Gender = common.Female
-	} else if gender == "Male" {
+	case "Male":
 		voiceInfo.Gender = common.Male
-	} else {
+	default:
 		voiceInfo.Gender = common.GenderUnknown
 	}
 	return voiceInfo, nil
