@@ -1,16 +1,32 @@
+version: "2"
 run:
   tests: false
-
 linters:
   enable:
     - revive
-
-issues:
-  exclude-rules:
-    - linters:
-        - govet
-      text: "OperationOutcome"
-    - linters:
-        - golint
-        - revive
-      text: "type name will be used"
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      - linters:
+          - govet
+        text: OperationOutcome
+      - linters:
+          - golint
+          - revive
+        text: type name will be used
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
+formatters:
+  exclusions:
+    generated: lax
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
